@@ -1,0 +1,7 @@
+# Netlify: connect the repository and deploy. Headers come from _headers (copied into dist/).
+[build]
+  command = "node tools/build.js"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"

@@ -1,0 +1,12 @@
+# build output and vendored runtime (recreated by tools/)
+dist/
+vendor/
+node_modules/
+*.log
+.DS_Store
+# private working documents: kept locally, not published
+DECISIONS.md
+PLAN.md
+CHECKLIST.md
+# local tool state
+.claude/
