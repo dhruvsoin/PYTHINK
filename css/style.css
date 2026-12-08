@@ -276,3 +276,13 @@ pre.hlp.snip { background: var(--ink); color: #f1f1e8; }
 .blocks > .cell, .blocks > .pred, .blocks > .recall { margin-left: 0; }
 .blocks h3::before { content: "▮ "; color: var(--red); }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .win { transform: none; } .stat { border-right: 0; border-bottom: var(--b); } }
+
+/* ---------- hero fixes: no overlapping lines, fits its column, textured background ---------- */
+.hero { background-color: var(--yel); background-image: radial-gradient(var(--ink) 1.4px, transparent 1.6px); background-size: 22px 22px; background-position: 0 0; }
+.hero-l { background: var(--yel); border: var(--b); padding: 22px 24px 20px; box-shadow: 6px 6px 0 var(--ink); }
+.hero h1 { font-size: clamp(38px, 5.6vw, 84px); line-height: 1.08; margin: 0 0 16px; letter-spacing: -.035em; }
+.hero h1 em { display: inline-block; line-height: .95; padding: .06em .14em .02em; margin: 0 .04em; transform: rotate(-1.5deg); }
+.hero p { font-size: 18px; max-width: 560px; }
+.win { box-shadow: 8px 8px 0 var(--ink); }
+.win pre { font-size: 16px; line-height: 1.7; }
+@media (max-width: 900px) { .hero h1 { font-size: clamp(36px, 11vw, 64px); } }
