@@ -41,3 +41,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md): Docker/nginx, Netlify, Cloudflare Pages, Ver
 ## License
 
 MIT, see [LICENSE](LICENSE). Pyodide, loaded at runtime, has its own licence (MPL-2.0).
+
+## Pilot sessions
+
+Want to run it with a class and improve the exercises from real use? See [PILOT.md](PILOT.md). Learners can opt in to anonymous activity logging, export a file, and an instructor page (`/#/insights`) shows which exercises, tests and predictions need work.

@@ -31,3 +31,6 @@ Seams exist in `js/config.js` and `window.RawPy`:
 
 ## Known limits
 No real-browser test yet; Docker/nginx configs unrun; CSP untested; the HTTP lesson uses canned responses; time zones use fixed offsets because the browser may lack a tz database.
+
+## Pilot data
+Opt-in telemetry is described in PILOT.md. By default nothing leaves the browser: learners export a file. To collect automatically, set `APP_CONFIG.telemetryEndpoint` to a URL that accepts `POST` with JSON `{v:1, learner, session, events:[{t, ts, ...}]}`; it is called only for learners who opted in. Event types: `check`, `hint`, `solution`, `pred`, `recall`. Add CORS for your site's origin, rate-limit the endpoint, and apply your consent and retention rules (see PILOT.md).

@@ -217,3 +217,7 @@ Every exercise has a level (1-3, shown as stars) from `levels.js`. SPEC exercise
 ## 14. Editor highlighting
 
 The editor is a transparent `<textarea>` over a `<pre class="hl">` layer that `hlPy` fills on every input; horizontal scroll is mirrored with a transform. Read-only snippets use `codePre`. It is a regex pass, not a parser, so odd syntax can be coloured slightly wrong but never changes behaviour. Layout alignment of the two layers has not been checked in a browser.
+
+## 15. Pilot telemetry
+
+`js/telemetry.js` (`window.Telemetry`) is opt-in and anonymous: random id, session code, events in their own localStorage key `pythink.pilot.v1` (capped at 5000), code text only if the learner ticks a second box. `app.js` logs `check`, `hint`, `solution`, `pred`, `recall`. The `#/pilot` page handles consent, export and deletion; `#/insights` loads exported files and runs `Telemetry.aggregate`, which computes per-item statistics and flags. Optional `APP_CONFIG.telemetryEndpoint` sends batches for opted-in learners. Tested by `tools/telemetry-test.js`.

@@ -59,6 +59,7 @@
 
   /* a <pre> whose text is highlighted Python */
   const hlPy = window.hlPy;
+  const T = window.Telemetry || { log() {}, status: () => ({ on: false }) };
   function codePre(code, cls) { const p = el('pre', 'hlp' + (cls ? ' ' + cls : '')); p.innerHTML = hlPy(code); return p; }
 
   /* ---------------------------------------------------------------- editor */
@@ -291,7 +292,7 @@
       unlock();
       bHint.onclick = () => {
         if (hintN >= o.hints.length) return;
-        hintN++;
+        hintN++; T.log('hint', { ex: o.key, n: hintN });
         help.querySelectorAll('.hintbox').forEach((n) => n.remove());
         const hb = el('div', 'hintbox', '<b>HINTS ' + hintN + '/' + o.hints.length + '</b><br>' + o.hints.slice(0, hintN).map((h, k) => (k + 1) + '. ' + h).join('<br>'));
         help.prepend(hb);
@@ -300,6 +301,7 @@
         unlock();
       };
       bSol.onclick = () => {
+        T.log('solution', { ex: o.key });
         help.querySelectorAll('.solbox').forEach((n) => n.remove());
         const sb = el('div', 'solbox', '<div class="w">▌ ONE POSSIBLE SOLUTION. You learn far more from 10 more minutes of your own trying. Read it, close it, then write it again from memory.</div>');
         const pre = codePre(o.sol); sb.appendChild(pre);
@@ -311,6 +313,8 @@
         tests.innerHTML = ''; trh.innerHTML = ''; ed.clear();
         const res = await Runner.grade(ed.get(), o.tests, lines());
         busy(false);
+        { const failed = []; res.results.forEach((r, i) => { if (!r.ok) failed.push(i); });
+          T.log('check', { ex: o.key, pass: res.results.length > 0 && !failed.length && !res.error, failed, total: res.results.length, err: res.error ? res.error.type : null, attempt: attempts + 1, hints: hintN, code: ed.get() }); }
         out.innerHTML = '';
         if (res.error) {
           showOutput(out, res);
@@ -386,7 +390,7 @@
         w.appendChild(Cell({ code: b.code, title: 'Now run it. Trace it. See if the machine agrees', tag: 'CHECK YOURSELF' }));
         after.appendChild(w);
       }
-      if (fresh) { Store.d.pred[b.id] = { c: i, ok }; Store.save(); refreshChrome(); }
+      if (fresh) { Store.d.pred[b.id] = { c: i, ok }; T.log('pred', { id: b.id, c: i, ok }); Store.save(); refreshChrome(); }
     }
     const prior = Store.d.pred[b.id];
     if (prior) answer(prior.c, false);
@@ -407,14 +411,15 @@
     root.appendChild(ans);
     const yes = el('button', 'hot', 'I GOT IT'), no = el('button', '', 'NOT YET: SAVE TO GAPS');
     function mark() { yes.style.opacity = st.rate === 'yes' ? 1 : .6; no.style.opacity = st.rate === 'no' ? 1 : .6; }
-    yes.onclick = () => { st.rate = 'yes'; Store.save(); mark(); refreshChrome(); };
-    no.onclick = () => { st.rate = 'no'; Store.save(); mark(); refreshChrome(); };
+    yes.onclick = () => { st.rate = 'yes'; T.log('recall', { id: b.id, rate: 'yes' }); Store.save(); mark(); refreshChrome(); };
+    no.onclick = () => { st.rate = 'no'; T.log('recall', { id: b.id, rate: 'no' }); Store.save(); mark(); refreshChrome(); };
     rev.onclick = () => { ans.style.display = 'block'; rev.disabled = true; bt.append(yes, no); mark(); };
     if (st.rate) { ans.style.display = 'block'; rev.disabled = true; bt.append(yes, no); mark(); }
     return root;
   }
 
   /* ---------------------------------------------------------------- pages */
+  const Telemetry_on = () => !!(T.status && T.status().on);
   function pageHome(app) {
     const next = lessons.find((l) => !lessonDone(l)) || lessons[lessons.length - 1];
     const hero = el('section', 'hero');
@@ -433,6 +438,9 @@
     [[lessons.length, 'LESSONS'], [allEx.length, 'GRADED EXERCISES'], [Object.keys(window.UNITS).length, 'UNITS'], [doneN + '/' + allEx.length, 'YOURS SO FAR']]
       .forEach((x) => stats.appendChild(el('div', 'stat', '<b>' + x[0] + '</b><span>' + x[1] + '</span>')));
     app.appendChild(stats);
+    const pil = el('a', 'btn', Telemetry_on() ? 'PILOT: JOINED ✓ (manage / export)' : 'TAKING PART IN A CLASS SESSION? JOIN THE PILOT →');
+    pil.href = '#/pilot'; pil.style.cssText = 'margin-bottom:36px;display:inline-block';
+    app.appendChild(pil);
     const words = 'PREDICT FIRST ▪ RUN IT ▪ TRACE THE MACHINE ▪ ASK WHY ▪ BREAK IT ▪ EXPLAIN IT ▪ ';
     app.appendChild(el('div', 'ticker', '<div>' + words.repeat(6) + '</div>'));
     const rules = el('section', 'rules');
@@ -548,6 +556,85 @@
     });
   }
 
+  /* ---------------------------------------------------------------- pilot (learner) and insights (instructor) */
+  function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function pagePilot(app) {
+    app.appendChild(el('h1', 'page-h', 'PILOT SESSION'));
+    app.appendChild(el('div', 'box note', '<b>Help improve this course.</b> If you join, PYTHINK records <b>what you did</b>, not who you are: which exercises you checked, which tests failed, whether you used hints or the solution, and your prediction and recall answers. It uses a random anonymous ID. No name, no email. <b>Your code is not recorded</b> unless you tick the second box. Nothing is sent anywhere automatically: you export a file and hand it to your instructor. You can delete everything at any time.'));
+    const box = el('div', 'cell'); box.style.marginTop = '24px';
+    const body = el('div', 'cell-prompt'); box.appendChild(el('div', 'cell-bar', '<span class="tag">YOUR CHOICE</span><span>PILOT DATA</span>')); box.appendChild(body);
+    app.appendChild(box);
+    function draw() {
+      const s = T.status; const st = T.status();
+      body.innerHTML = '';
+      const row = (h) => { const d = el('div', '', h); d.style.margin = '10px 0'; body.appendChild(d); return d; };
+      const sess = document.createElement('input'); sess.className = 'filter'; sess.placeholder = 'SESSION CODE (from your instructor, optional)'; sess.value = st.session || '';
+      sess.oninput = () => { if (st.on) T.setSession(sess.value); };
+      const share = document.createElement('input'); share.type = 'checkbox'; share.checked = !!st.shareCode;
+      share.onchange = () => { T.setShareCode(share.checked); };
+      row('<b>Status:</b> ' + (st.on ? 'JOINED · ' + st.count + ' events recorded · anonymous ID ' + esc(st.id.slice(0, 8)) : 'NOT JOINED. Nothing is being recorded.'));
+      body.appendChild(sess);
+      const lab = el('label', ''); lab.style.cssText = 'display:block;margin:10px 0;font-weight:700'; lab.appendChild(share); lab.appendChild(el('span', '', ' Also include my code when I check an exercise (helps find confusing tests; off by default)')); body.appendChild(lab);
+      const bt = row('');
+      if (!st.on) {
+        const j = el('button', 'hot', 'JOIN THE PILOT'); j.onclick = () => { T.optIn(sess.value, share.checked); draw(); refreshChrome(); }; bt.appendChild(j);
+      } else {
+        const x = el('button', 'hot', 'EXPORT MY FILE'); x.onclick = () => { download('pythink-' + (st.session || 'pilot') + '-' + st.id.slice(0, 8) + '.json', JSON.stringify(T.exportObject(exportMeta()), null, 1)); };
+        const l = el('button', '', 'PAUSE RECORDING'); l.onclick = () => { T.optOut(); draw(); };
+        bt.append(x, l);
+      }
+      const d = el('button', '', 'DELETE ALL PILOT DATA'); d.style.marginLeft = '12px'; d.onclick = () => { if (confirm('Delete all recorded pilot data and your anonymous ID from this browser?')) { T.erase(); draw(); } }; bt.appendChild(d);
+    }
+    draw();
+  }
+  function exportMeta() { return { lessons: lessons.length, exercises: allEx.length }; }
+
+  function pageInsights(app) {
+    app.appendChild(el('h1', 'page-h', 'INSIGHTS'));
+    app.appendChild(el('p', '', 'For instructors. Load the export files your learners sent you (several at once is fine). Everything is computed in this browser; the files are not uploaded. Flags are prompts to <b>look</b>, not verdicts: with fewer than 3 learners per exercise nothing is flagged.'));
+    const files = [];
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.multiple = true; inp.className = 'filter';
+    const mine = el('button', '', 'ADD MY OWN LOCAL DATA'); mine.onclick = () => { files.push(T.exportObject ? window.Telemetry.exportObject() : null); draw(); };
+    const bar = el('div', ''); bar.style.cssText = 'display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px';
+    bar.append(inp, mine); app.appendChild(bar);
+    const out = el('div'); app.appendChild(out);
+    inp.onchange = async () => {
+      for (const f of Array.from(inp.files)) { try { files.push(JSON.parse(await f.text())); } catch (e) { out.appendChild(el('div', 'err-box', 'Could not read ' + esc(f.name))); } }
+      draw();
+    };
+    const pct = (x) => (x == null ? '–' : Math.round(x * 100) + '%');
+    const title = {}; lessons.forEach((l) => l.blocks.forEach((b) => { if (b.t === 'ex') title[b.id] = 'L' + l.n + ' · ' + b.title; if (b.t === 'pred') title[b.id] = 'L' + l.n + ' · ' + (b.q || '').slice(0, 70); if (b.t === 'recall') title[b.id] = 'L' + l.n + ' · ' + (b.q || '').slice(0, 70); }));
+    const testMsg = {}; allEx.forEach((b) => { testMsg[b.id] = b.tests.map((t) => t[1]); });
+    function table(head, rows) {
+      const t = el('table', 'atlas'); t.style.marginBottom = '28px';
+      t.appendChild(el('thead', '', '<tr>' + head.map((h) => '<th>' + h + '</th>').join('') + '</tr>'));
+      const tb = el('tbody'); rows.forEach((r) => tb.appendChild(el('tr', '', r.map((c) => '<td>' + c + '</td>').join('')))); t.appendChild(tb); return t;
+    }
+    function draw() {
+      out.innerHTML = '';
+      const A = window.Telemetry.aggregate(files.filter(Boolean));
+      out.appendChild(el('div', 'stats', '<div class="stat"><b>' + A.learners + '</b><span>LEARNERS</span></div><div class="stat"><b>' + A.sessions.length + '</b><span>SESSIONS ' + esc(A.sessions.join(', ')) + '</span></div><div class="stat"><b>' + A.ex.reduce((s, x) => s + x.checks, 0) + '</b><span>CHECKS</span></div>'));
+      if (!A.learners) { out.appendChild(el('div', 'empty-state', 'NO DATA LOADED YET')); return; }
+      const flagged = [].concat(A.ex, A.pred, A.recall).filter((r) => r.flags.length);
+      out.appendChild(el('h3', '', 'LOOK AT THESE FIRST (' + flagged.length + ')'));
+      out.appendChild(flagged.length ? table(['ITEM', 'WHY FLAGGED'], flagged.map((r) => [esc(title[r.id] || r.id), esc(r.flags.join(' '))])) : el('div', 'empty-state', 'NOTHING FLAGGED (or not enough learners yet)'));
+      out.appendChild(el('h3', '', 'EXERCISES'));
+      out.appendChild(table(['EXERCISE', 'LEARNERS', 'CLEARED', 'FIRST TRY', 'MEAN TRIES', 'HINTS', 'SOLUTION', 'MOST-FAILED TEST'],
+        A.ex.sort((a, b) => a.clearRate - b.clearRate).map((x) => [esc(title[x.id] || x.id), x.learners, pct(x.clearRate), pct(x.firstTryRate), x.meanAttempts == null ? '–' : x.meanAttempts.toFixed(1), pct(x.hintRate), pct(x.solRate),
+          x.worstTest == null ? '–' : '#' + (x.worstTest + 1) + ' (' + x.worstCount + '×): ' + esc(((testMsg[x.id] || [])[x.worstTest]) || '')])));
+      out.appendChild(el('h3', '', 'PREDICTIONS'));
+      out.appendChild(table(['PREDICTION', 'ANSWERS', 'CORRECT'], A.pred.sort((a, b) => a.rate - b.rate).map((p) => [esc(title[p.id] || p.id), p.n, pct(p.rate)])));
+      out.appendChild(el('h3', '', 'RECALL CARDS'));
+      out.appendChild(table(['CARD', 'RATINGS', 'NOT YET'], A.recall.sort((a, b) => b.noRate - a.noRate).map((r) => [esc(title[r.id] || r.id), r.n, pct(r.noRate)])));
+    }
+    draw();
+  }
+
+
   /* dev/self-test page: exercises the engine end to end (used for automated verification) */
   async function pageSelfTest(app) {
     const pre = el('pre', 'out'); pre.id = 'selftest'; pre.textContent = 'running…'; app.appendChild(pre);
@@ -576,6 +663,8 @@
     else if (parts[0] === 'play') pagePlay(app);
     else if (parts[0] === 'ref') pageRef(app);
     else if (parts[0] === 'gaps') pageGaps(app);
+    else if (parts[0] === 'pilot') pagePilot(app);
+    else if (parts[0] === 'insights') pageInsights(app);
     else if (parts[0] === 'selftest') pageSelfTest(app);
     else pageHome(app);
     window.scrollTo(0, 0);

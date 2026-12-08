@@ -27,13 +27,13 @@ const win = {
 win.window = win; win.self = win;
 const ctx = vm.createContext(Object.assign(win, { Array, Object, JSON, Math, String, Number, Promise, Set, Map, RegExp, Error }));
 const load = f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
-['js/config.js', 'js/harness.js', 'js/blocks.js', 'js/levels.js', 'js/highlight.js'].forEach(load);
+['js/config.js', 'js/harness.js', 'js/blocks.js', 'js/levels.js', 'js/highlight.js', 'js/telemetry.js'].forEach(load);
 fs.readdirSync(path.join(root, 'js/content')).sort().forEach(f => load('js/content/' + f));
 load('js/reference.js');
 // Runner stub (no worker in node)
 vm.runInContext(`window.Runner = { status:'ready', onStatus(fn){ fn('ready'); }, boot(){}, run: async()=>({stdout:'',steps:[]}), trace: async()=>({stdout:'',steps:[]}), grade: async()=>({results:[]}) };`, ctx);
 
-const routes = ['#/', '#/play', '#/ref', '#/gaps'];
+const routes = ['#/', '#/play', '#/ref', '#/gaps', '#/pilot', '#/insights'];
 const ids = vm.runInContext('LESSONS.map(l => l.id)', ctx);
 ids.forEach(i => routes.push('#/lesson/' + i));
 routes.push('#/lesson/does-not-exist');
