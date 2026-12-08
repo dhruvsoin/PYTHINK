@@ -35,6 +35,8 @@ See [DEPLOYMENT.md](DEPLOYMENT.md): Docker/nginx, Netlify, Cloudflare Pages, Ver
 
 ## Docs
 
+- [GUIDE.md](GUIDE.md): the complete guide for learners, instructors/admins and maintainers
+- [PILOT.md](PILOT.md): running sessions and improving the rubric
 - [ARCHITECTURE.md](ARCHITECTURE.md): how it is built and why
 - [DEPLOYMENT.md](DEPLOYMENT.md): hosting, scaling, and the login/database seams
 
