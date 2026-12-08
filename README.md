@@ -37,3 +37,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md): Docker/nginx, Netlify, Cloudflare Pages, Ver
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): how it is built and why
 - [DEPLOYMENT.md](DEPLOYMENT.md): hosting, scaling, and the login/database seams
+
+## License
+
+MIT, see [LICENSE](LICENSE). Pyodide, loaded at runtime, has its own licence (MPL-2.0).
