@@ -2,7 +2,7 @@
    Nothing else in the code base needs to change to move between environments. */
 window.APP_CONFIG = {
   // Where the Python engine (Pyodide) is loaded from. Must end with "/".
-  // Default: public CDN. Self-hosted: "/pyodide/" (see GUIDE.md and tools/vendor-pyodide.js).
+  // Default: public CDN. Self-hosted: "/pyodide/" (see the README and tools/vendor-pyodide.js).
   pyodideUrl: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/',
 
   // localStorage key for learner progress. When login is added, make this per-user,

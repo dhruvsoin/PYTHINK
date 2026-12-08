@@ -706,7 +706,7 @@
   }
 
   Store.load();
-  /* Public API for the future auth/backend layer (see GUIDE.md section 2.10). */
+  /* Public API for the future auth/backend layer (see the README, "Optional backend"). */
   window.RawPy = {
     getState: () => JSON.parse(JSON.stringify(Store.d)),
     setState(d) {
