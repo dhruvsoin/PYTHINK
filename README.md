@@ -47,3 +47,7 @@ MIT, see [LICENSE](LICENSE). Pyodide, loaded at runtime, has its own licence (MP
 ## Pilot sessions
 
 Want to run it with a class and improve the exercises from real use? See [PILOT.md](PILOT.md). Learners can opt in to anonymous activity logging, export a file, and an instructor page (`/#/insights`) shows which exercises, tests and predictions need work.
+
+## Accounts and backend (optional)
+
+`backend/` is a FastAPI service for accounts, progress sync, anonymous learning events and instructor exports. The site runs without it. See [backend/README.md](backend/README.md).

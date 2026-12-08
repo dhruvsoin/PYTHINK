@@ -8,7 +8,7 @@
     "validate": "node tools/validate.js",
     "harness": "node tools/harness-test.js",
     "smoke": "node tools/smoke.js",
-    "test": "node tools/lint.js && node tools/harness-test.js && node tools/telemetry-test.js && node tools/validate.js && node tools/smoke.js",
+    "test": "node tools/lint.js && node tools/harness-test.js && node tools/telemetry-test.js && node tools/account-test.js && node tools/validate.js && node tools/smoke.js",
     "build": "node tools/build.js",
     "build:selfhost": "node tools/vendor-pyodide.js && node tools/build.js --with-vendor",
     "check:dist": "node tools/check-dist.js",

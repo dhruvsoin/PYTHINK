@@ -28,7 +28,7 @@
         .then((r) => { if (r.ok) { st.sent += batch.length; persist(); } }).catch(() => {});
     } catch (e) { /* ignore */ }
   }
-  let flushTimer = null;
+  let flushTimer = null, seq = 0;
 
   const T = {
     status: () => ({ on: st.on, shareCode: st.shareCode, id: st.id, session: st.session, count: st.events.length }),
@@ -43,7 +43,8 @@
     erase() { st = { on: false, shareCode: false, id: '', session: '', events: [], sent: 0 }; persist(); },
     log(type, data) {
       if (!st.on) return;
-      const e = Object.assign({ t: type, ts: Date.now() }, data || {});
+      const ts = Date.now();
+      const e = Object.assign({ t: type, ts, id: ts.toString(36) + '-' + (seq++).toString(36) + Math.random().toString(36).slice(2, 5) }, data || {});
       if (e.code != null && !st.shareCode) delete e.code;
       st.events.push(e);
       if (st.events.length > MAX_EVENTS) { const cut = st.events.length - MAX_EVENTS; st.events.splice(0, cut); st.sent = Math.max(0, st.sent - cut); }

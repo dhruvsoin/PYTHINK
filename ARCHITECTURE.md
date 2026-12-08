@@ -221,3 +221,7 @@ The editor is a transparent `<textarea>` over a `<pre class="hl">` layer that `h
 ## 15. Pilot telemetry
 
 `js/telemetry.js` (`window.Telemetry`) is opt-in and anonymous: random id, session code, events in their own localStorage key `pythink.pilot.v1` (capped at 5000), code text only if the learner ticks a second box. `app.js` logs `check`, `hint`, `solution`, `pred`, `recall`. The `#/pilot` page handles consent, export and deletion; `#/insights` loads exported files and runs `Telemetry.aggregate`, which computes per-item statistics and flags. Optional `APP_CONFIG.telemetryEndpoint` sends batches for opted-in learners. Tested by `tools/telemetry-test.js`.
+
+## 16. Backend and accounts
+
+`backend/` is a separate FastAPI + SQLAlchemy service (SQLite in dev, PostgreSQL in production). `js/account.js` connects the browser to it through the existing seams and does nothing unless `APP_CONFIG.apiUrl` is set: `beforeStart` pulls and merges progress, `onStateChange` pushes it, `telemetryEndpoint` defaults to `/api/events`. Progress has an integer version; a stale write gets 409 plus the server state and the client merges (union of cleared exercises; server wins ties) rather than overwriting. Events are anonymous and idempotent (`learner:eventid`). Tested by `backend/tests` (22), `tools/account-test.js` and `tools/e2e-api.js` (real client scripts against a running server).

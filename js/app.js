@@ -635,6 +635,38 @@
   }
 
 
+  function pageAccount(app) {
+    app.appendChild(el('h1', 'page-h', 'ACCOUNT'));
+    const A = window.Account;
+    if (!A || !A.enabled) { app.appendChild(el('div', 'empty-state', 'ACCOUNTS ARE NOT ENABLED ON THIS SITE. YOUR PROGRESS STAYS IN THIS BROWSER.')); return; }
+    const box = el('div', 'cell'); box.appendChild(el('div', 'cell-bar', '<span class="tag">SYNC</span><span>SAVE YOUR PROGRESS TO AN ACCOUNT</span>'));
+    const body = el('div', 'cell-prompt'); box.appendChild(body); app.appendChild(box);
+    function draw() {
+      body.innerHTML = '';
+      const u = A.user();
+      if (u && A.token()) {
+        body.appendChild(el('p', '', '<b>Signed in as</b> ' + esc(u.email) + (u.role === 'instructor' ? ' · INSTRUCTOR' : '') + '<br><b>Sync:</b> ' + esc(A.status)));
+        const out = el('button', 'hot', 'SIGN OUT');
+        out.onclick = () => { A.logout(); window.RawPy.setState({}); draw(); }; /* clears this browser so the next person starts clean; your progress stays on your account */
+        body.appendChild(out);
+        body.appendChild(el('p', '', '<small>Signing out clears the progress shown in this browser. It stays saved on your account.</small>'));
+        return;
+      }
+      body.appendChild(el('p', '', 'Sign in to keep your progress across devices. Progress you already made in this browser is merged into your account, not lost.'));
+      const em = document.createElement('input'); em.className = 'filter'; em.type = 'email'; em.placeholder = 'EMAIL'; em.autocomplete = 'email';
+      const pw = document.createElement('input'); pw.className = 'filter'; pw.type = 'password'; pw.placeholder = 'PASSWORD (8+ characters)'; pw.autocomplete = 'current-password';
+      const msg = el('div', ''); msg.style.cssText = 'margin:10px 0;font-weight:700';
+      const go = (kind) => async () => {
+        msg.textContent = '…';
+        try { await A.auth(kind, em.value, pw.value); await A.pull(window.RawPy); draw(); refreshChrome(); }
+        catch (e) { msg.textContent = e.message; }
+      };
+      const li = el('button', 'hot', 'SIGN IN'), re = el('button', '', 'CREATE ACCOUNT'); li.onclick = go('login'); re.onclick = go('register'); re.style.marginLeft = '12px';
+      body.append(em, pw, li, re, msg);
+    }
+    draw();
+  }
+
   /* dev/self-test page: exercises the engine end to end (used for automated verification) */
   async function pageSelfTest(app) {
     const pre = el('pre', 'out'); pre.id = 'selftest'; pre.textContent = 'running…'; app.appendChild(pre);
@@ -658,12 +690,14 @@
     const app = $('#app'); app.innerHTML = '';
     const hash = location.hash || '#/';
     const parts = hash.slice(2).split('/');
+    { const al = $('#acctLink'); if (al && window.Account && window.Account.enabled) { al.hidden = false; const u = window.Account.user(); al.textContent = u ? 'ACCOUNT' : 'LOGIN'; } }
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === (parts[0] || 'home') || (parts[0] === 'lesson' && a.dataset.nav === 'home')));
     if (parts[0] === 'lesson') pageLesson(app, parts[1]);
     else if (parts[0] === 'play') pagePlay(app);
     else if (parts[0] === 'ref') pageRef(app);
     else if (parts[0] === 'gaps') pageGaps(app);
     else if (parts[0] === 'pilot') pagePilot(app);
+    else if (parts[0] === 'account') pageAccount(app);
     else if (parts[0] === 'insights') pageInsights(app);
     else if (parts[0] === 'selftest') pageSelfTest(app);
     else pageHome(app);

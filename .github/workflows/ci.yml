@@ -25,3 +25,19 @@ jobs:
         run: npm test
       - name: Production build + verification
         run: node tools/build.js && node tools/check-dist.js
+
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: pip install -r backend/requirements.txt
+      - name: API tests
+        working-directory: backend
+        run: python -m pytest -q

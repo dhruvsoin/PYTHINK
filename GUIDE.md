@@ -209,8 +209,8 @@ Hosting options (full detail in [DEPLOYMENT.md](DEPLOYMENT.md)): Docker with ngi
 
 CI (GitHub Actions) runs the tests on Python 3.11 and 3.12 for every push.
 
-### 2.10 Maintainer: login, database and automatic collection (not built yet)
-The seams exist, the backend does not:
+### 2.10 Maintainer: accounts, database and automatic collection
+A backend now exists in `backend/` (FastAPI; see [backend/README.md](backend/README.md)) and is **off by default**. Set `apiUrl` in `js/config.js` to enable the **LOGIN** page, progress sync across devices, and automatic delivery of opted-in pilot events to the server. Instructors (emails listed in `INSTRUCTOR_EMAILS`) can create session codes and export a session's events in the format the Insights page loads. Learners' events are anonymous and not linked to their accounts. Not built yet: database migrations, password reset, email verification, and the data pipeline and ML phases (see the roadmap). The hooks it uses:
 - `APP_CONFIG.beforeStart(RawPy)`: run your sign-in, load saved state, call `RawPy.setState(saved)`. The app waits for it.
 - `APP_CONFIG.storageKey`: make it per-user so accounts sharing a browser don't mix.
 - `APP_CONFIG.onStateChange(state)`: debounced; send progress to your API.
@@ -243,7 +243,7 @@ Progress is one JSON object in `localStorage["rawpy.v1"]`: `{done, code, pred, r
 
 ### 3.4 What has and has not been verified
 Verified: every solution passes and every starter fails under CPython 3.11; the harness behaves as specified; telemetry logic; all pages render under a stub DOM; the engine boots and runs in a real browser (selftest).
-Not verified: a full click-through of every page in a real browser (layout, editor alignment, trace viewer), Python 3.12 locally (CI covers it), the Docker/nginx configs, enforcing the content-security policy (it is report-only), and any backend (none exists).
+Not verified: the account/login pages in a real browser (the sync logic and the server are tested end to end with scripts), a full click-through of every page in a real browser (layout, editor alignment, trace viewer), Python 3.12 locally (CI covers it), the Docker/nginx configs, enforcing the content-security policy (it is report-only), and production Postgres.
 
 ### 3.5 Known limits
 - Progress is per browser until you add accounts.

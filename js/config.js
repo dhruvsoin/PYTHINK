@@ -18,5 +18,7 @@ window.APP_CONFIG = {
   beforeStart: null,   // function (RawPy) { return Promise }
   // Called (debounced ~1.5 s) with the whole progress object after every change. POST it to your API.
   onStateChange: null, // function (state) { ... }
+  // Base URL of the PYTHINK API (e.g. 'https://api.example.com'). null = no accounts, everything stays in this browser.
+  apiUrl: null,
   telemetryEndpoint: null, // optional URL; if set, opted-in learners POST pilot events here (JSON). Off by default.
 };
