@@ -51,3 +51,6 @@ Want to run it with a class and improve the exercises from real use? See [PILOT.
 ## Accounts and backend (optional)
 
 `backend/` is a FastAPI service for accounts, progress sync, anonymous learning events and instructor exports. The site runs without it. See [backend/README.md](backend/README.md).
+
+## Live site
+https://dhruvsoin.github.io/PYTHINK/ (GitHub Pages, deployed by the manual workflow).
