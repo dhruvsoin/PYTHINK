@@ -77,6 +77,7 @@
       return new Promise((resolve) => {
         const id = this.nextId++;
         const timer = setTimeout(() => {
+          this.pending.delete(id); // so killAndReboot does not 'cancel' this call before we report the timeout
           this.killAndReboot();
           resolve({ timeout: true, stdout: '', steps: [], results: [],
             error: { type: 'Timeout', msg: 'Your code did not finish within ' + (timeoutMs / 1000) + ' seconds. Most likely an infinite loop: what makes the loop condition become false?', line: null, tb: '' } });
