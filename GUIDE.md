@@ -205,17 +205,58 @@ npm run build            # dist/ with fingerprinted assets, Python engine from a
 npm run build:selfhost   # dist/ plus a vendored copy of the engine (no third-party CDN)
 npm run check:dist       # verifies files, hashes and size budget (600 KB)
 ```
-Hosting options (full detail in [DEPLOYMENT.md](DEPLOYMENT.md)): GitHub Pages (the live site), Docker with nginx, or any static host such as Netlify or Cloudflare Pages (`_headers` is included). Learner code runs in the learner's browser, so your server cost does **not** grow with the number of learners; only bandwidth does (about 340 KB of app files plus the Python engine, which browsers cache).
+Hosting options: GitHub Pages (the live site; run the manual **Deploy to GitHub Pages** workflow from the Actions tab after changes), Docker with nginx (`docker build -t pythink .`, then `docker run -p 8080:8080 pythink`; not yet run), or any static host such as Netlify, Cloudflare Pages or Vercel (build command `npm run build`, publish directory `dist`; `_headers` is included). The self-host build needs a host that serves `.wasm` as `application/wasm`. The content-security policy is report-only and untested; add the API origin to `connect-src` before enforcing it. Learner code runs in the learner's browser, so your server cost does **not** grow with the number of learners; only bandwidth does (about 340 KB of app files plus the Python engine, which browsers cache).
 
 CI (GitHub Actions) runs the tests on Python 3.11 and 3.12 for every push.
 
-### 2.10 Maintainer: accounts, database and automatic collection
-A backend now exists in `backend/` (FastAPI; see [BACKEND.md](BACKEND.md)) and is **off by default**. Set `apiUrl` in `js/config.js` to enable the **LOGIN** page, progress sync across devices, and automatic delivery of opted-in pilot events to the server. Instructors (emails listed in `INSTRUCTOR_EMAILS`) can create session codes and export a session's events in the format the Insights page loads. Learners' events are anonymous and not linked to their accounts. Not built yet: database migrations, password reset, email verification, and the data pipeline and ML phases (see the roadmap). The hooks it uses:
-- `APP_CONFIG.beforeStart(RawPy)`: run your sign-in, load saved state, call `RawPy.setState(saved)`. The app waits for it.
-- `APP_CONFIG.storageKey`: make it per-user so accounts sharing a browser don't mix.
-- `APP_CONFIG.onStateChange(state)`: debounced; send progress to your API.
-- `APP_CONFIG.telemetryEndpoint`: a URL that accepts `POST {v, learner, session, events[]}`; used only for learners who opted in.
-See [DEPLOYMENT.md](DEPLOYMENT.md) for a suggested API and table. Do not use client-side completion as proof for certificates without re-verifying on a server.
+### 2.10 Maintainer: accounts, database and the API
+`backend/` is a FastAPI service for accounts, progress sync, anonymous learning events and instructor exports. It is **off by default**: the site works fully without it. To turn it on, build the site with the API's address (`node tools/build.js --api-url https://your-api`, the `PYTHINK_API_URL` environment variable, or the `API_URL` repository variable used by the Pages workflow). A **LOGIN** page then appears.
+
+**What it does**
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /api/auth/register`, `/login` | anyone | Signed token. Passwords hashed with scrypt; wrong password and unknown email look identical; login attempts are rate-limited in the database |
+| `GET /api/auth/me` | signed in | Who am I |
+| `GET`/`PUT /api/progress` | signed in | Your progress with a version number. A write based on an old version gets **409** plus the server state, and the browser **merges** (union of cleared exercises) instead of overwriting |
+| `POST /api/events` | anyone | Opt-in learning events; anonymous, safe to retry, size-limited, not linked to accounts |
+| `POST`/`GET /api/sessions` | instructor | Create and list session codes |
+| `GET /api/sessions/{code}/export` | that session's instructor | Events per learner, in the same format the Insights page loads |
+| `GET /api/health` | anyone | Liveness |
+
+Instructors are the emails listed in `INSTRUCTOR_EMAILS` (register that account yourself first). Authorisation is tested: learners cannot read each other's progress or any export, and instructors cannot read each other's sessions.
+
+**Run it locally**
+```
+cd backend
+python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt     # Linux/macOS: .venv/bin/pip
+.venv/Scripts/python -m pytest -q
+SECRET_KEY=change-me INSTRUCTOR_EMAILS=you@example.com .venv/Scripts/python -m uvicorn asgi:app --port 8765
+```
+Then set `apiUrl` to `http://127.0.0.1:8765` and serve the site (CORS defaults to `http://localhost:8000`). API docs are at `/docs`.
+
+**Environment variables**
+| Name | Default | Meaning |
+|---|---|---|
+| `PYTHINK_ENV` | `dev` | `production` refuses to start without `SECRET_KEY` |
+| `SECRET_KEY` | random in dev | Signs login tokens |
+| `DATABASE_URL` | `sqlite:///./pythink.db` | `postgres://...` in production (normalised automatically) |
+| `CORS_ORIGINS` | `http://localhost:8000` | Exact site origin(s), comma-separated, no trailing slash |
+| `INSTRUCTOR_EMAILS` | empty | Registering with one of these makes an instructor |
+| `TOKEN_TTL_SECONDS` | 7 days | Login lifetime |
+| `LOGIN_MAX_ATTEMPTS`, `LOGIN_WINDOW_SECONDS` | 8, 300 | Login rate limit per IP+email |
+
+**Deploy on Vercel** (serverless Python plus an external Postgres)
+1. Create a free PostgreSQL database (Neon, Supabase or a Vercel Marketplace Postgres) and copy its **pooled** connection string.
+2. On vercel.com import the repo and set **Root Directory** to `backend`. Framework: Other.
+3. Add environment variables: `PYTHINK_ENV=production`, `SECRET_KEY` (a long random string), `DATABASE_URL`, `CORS_ORIGINS` (for example `https://dhruvsoin.github.io`), `INSTRUCTOR_EMAILS`.
+4. Deploy and check `/api/health` returns `{"ok":true}`. Tables are created on first request.
+5. In the GitHub repo add the Actions variable `API_URL` (your Vercel URL) and re-run the Pages workflow.
+
+Serverless notes: there is no persistent disk (hence Postgres), the first request after idle can be slow, and free-tier limits apply. Secrets belong only in Vercel's settings.
+
+**Not built yet:** database migrations (Alembic is included), password reset, email verification, a server-side data pipeline and ML. Do not use client-side completion as proof for certificates without re-verifying on a server.
+
+**Browser hooks it uses** (in `js/config.js`): `beforeStart(RawPy)` loads and merges saved progress before the app starts; `onStateChange(state)` is called (debounced) to save it; `telemetryEndpoint` receives opted-in events; `storageKey` can be made per-user.
 
 ### 2.11 Admin checklist for a first live session
 - [ ] Open `/#/selftest` on the machine type your learners use; confirm the line.
@@ -259,10 +300,8 @@ Not verified: the account/login pages in a real browser (the sync logic and the 
 | `js/app.js` | Router, editor, trace viewer, lesson renderer, pilot and insights pages |
 | `js/runner.js`, `js/harness.js` | Worker lifecycle; the Python side |
 | `js/blocks.js`, `js/content/*`, `js/levels.js`, `js/reference.js` | Course content and difficulty |
-| `js/highlight.js`, `js/telemetry.js`, `js/config.js` | Highlighter, pilot telemetry, configuration seams |
-| `tools/` | Lint, harness test, telemetry test, validate, smoke, build, check-dist, vendor-pyodide |
+| `js/highlight.js`, `js/telemetry.js`, `js/account.js`, `js/config.js` | Highlighter, pilot telemetry, optional login and sync, configuration |
+| `backend/` | Optional FastAPI service (app, Vercel entry, tests) |
+| `tools/` | Lint, harness, telemetry and account tests, validate, smoke, build, check-dist, vendor-pyodide, e2e-api |
 | `Dockerfile`, `deploy/`, `_headers`, `.github/` | Self-hosting, headers, CI and deploy |
-| `README.md` (root), `docs/` | Documentation |
-
-### 3.7 Where to go next
-[README](../README.md) (overview), [ARCHITECTURE.md](ARCHITECTURE.md) (internals), [DEPLOYMENT.md](DEPLOYMENT.md) (hosting and backend seams), [PILOT.md](PILOT.md) (session procedure).
+| `README.md`, `GUIDE.md` | Documentation |

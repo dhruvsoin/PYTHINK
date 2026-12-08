@@ -1,5 +1,5 @@
 // End-to-end: the REAL js/account.js + js/telemetry.js against a RUNNING backend.
-// Usage: start the API (see docs/BACKEND.md), then:  node tools/e2e-api.js http://127.0.0.1:8765
+// Usage: start the API (see GUIDE.md section 2.10), then:  node tools/e2e-api.js http://127.0.0.1:8765
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const base = process.argv[2] || 'http://127.0.0.1:8765';
 let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fail++; };

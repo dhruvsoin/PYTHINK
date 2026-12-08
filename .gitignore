@@ -5,8 +5,6 @@ node_modules/
 *.log
 .DS_Store
 # private working documents: kept locally, not published
-docs/DECISIONS.md
-docs/PLAN.md
-docs/CHECKLIST.md
+docs/
 # local tool state
 .claude/

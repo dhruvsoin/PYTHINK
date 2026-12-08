@@ -71,28 +71,21 @@ index.html, css/        The page and the design system
 js/                     The app, the Python harness, and the course content (js/content/)
 backend/                Optional FastAPI service: accounts, progress sync, event collection
 tools/                  Lint, tests, validator, build, and deploy checks
-docs/                   Everything else: guide, architecture, deployment, pilot handbook
 ```
 
 No framework, no bundler, no runtime dependencies. The site is plain scripts, so it also opens from any static host.
 
 ## Documentation
 
-| Doc | For |
-|---|---|
-| [Guide](docs/GUIDE.md) | The complete picture: learners, instructors and maintainers |
-| [Pilot handbook](docs/PILOT.md) | Running a class session and improving exercises from real data |
-| [Architecture](docs/ARCHITECTURE.md) | How it's built and why |
-| [Deployment](docs/DEPLOYMENT.md) | Hosting, self-hosting the engine, enabling accounts |
-| [Backend API](docs/BACKEND.md) · [Vercel guide](docs/VERCEL.md) | The optional API and how to deploy it |
+Everything else lives in the **[Guide](GUIDE.md)**: how to use PYTHINK as a learner, how to run class sessions and read the results as an instructor, and how to edit, test, build, deploy and extend it as a maintainer (including the optional backend).
 
 ## Status
 
-A working prototype with verified content. Every exercise is tested and the engine runs in a real browser, but it hasn't been through a full classroom pilot yet. Known gaps: no password reset or email verification, no database migrations, and the content security policy is still report-only. See the [deployment notes](docs/DEPLOYMENT.md#known-limits).
+A working prototype with verified content. Every exercise is tested and the engine runs in a real browser, but it hasn't been through a full classroom pilot yet. Known gaps: no password reset or email verification, no database migrations, and the content security policy is still report-only. See the [guide](GUIDE.md#35-known-limits).
 
 ## Contributing
 
-Issues and ideas are welcome, especially from teachers and from beginners who got stuck on a lesson. To add an exercise, see "Editing and adding content" in the [guide](docs/GUIDE.md). `npm test` must pass.
+Issues and ideas are welcome, especially from teachers and from beginners who got stuck on a lesson. To add an exercise, see "Editing and adding content" in the [guide](GUIDE.md). `npm test` must pass.
 
 ## License
 
