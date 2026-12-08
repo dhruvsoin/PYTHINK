@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-How RAW PYTHON is built, from the actual files. Reasons are marked **[CLAUDE]** (chosen by Claude under the user's delegation) or **[INFERRED]** (reconstructed from the code). The user chose only the product goal and the brutalist theme.
+How PYTHINK is built, from the actual files. Reasons are marked **[CLAUDE]** (chosen by Claude under the user's delegation) or **[INFERRED]** (reconstructed from the code). The user chose only the product goal and the brutalist theme.
 
 ## 1. Pattern in one paragraph
 
@@ -63,6 +63,7 @@ Python Plan/
 │   └── style.css         Whole design system (brutalist)
 ├── js/
 │   ├── config.js         window.APP_CONFIG: Pyodide URL, storage key, timeouts, beforeStart / onStateChange hooks
+│   ├── highlight.js      window.hlPy: tiny regex Python highlighter (editor overlay, snippets, solutions, cards)
 │   ├── levels.js         window.LEVELS: exercise id -> difficulty 1..3 (lint requires one per exercise)
 │   ├── harness.js        window.HARNESS_PY: the Python source run inside Pyodide
 │   ├── blocks.js         window.LESSONS, window.UNITS, window.R (String.raw), window.B (block helpers)
@@ -212,3 +213,7 @@ Every exercise has a level (1-3, shown as stars) from `levels.js`. SPEC exercise
 ## 13. Verification summary (current)
 
 32 lessons, 126 exercises (48 level 1, 65 level 2, 13 level 3), 522 test assertions, 82 predictions, 63 recall cards, 14 cheat cards, 32 atlas rows. `npm test` runs lint, harness-test, validate (233 items) and smoke (37 routes). All pass locally on CPython 3.11. Not done: a real-browser run, Python 3.12 locally (CI covers it), CSP enforcement.
+
+## 14. Editor highlighting
+
+The editor is a transparent `<textarea>` over a `<pre class="hl">` layer that `hlPy` fills on every input; horizontal scroll is mirrored with a transform. Read-only snippets use `codePre`. It is a regex pass, not a parser, so odd syntax can be coloured slightly wrong but never changes behaviour. Layout alignment of the two layers has not been checked in a browser.

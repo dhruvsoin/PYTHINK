@@ -27,7 +27,7 @@ const win = {
 win.window = win; win.self = win;
 const ctx = vm.createContext(Object.assign(win, { Array, Object, JSON, Math, String, Number, Promise, Set, Map, RegExp, Error }));
 const load = f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
-['js/config.js', 'js/harness.js', 'js/blocks.js', 'js/levels.js'].forEach(load);
+['js/config.js', 'js/harness.js', 'js/blocks.js', 'js/levels.js', 'js/highlight.js'].forEach(load);
 fs.readdirSync(path.join(root, 'js/content')).sort().forEach(f => load('js/content/' + f));
 load('js/reference.js');
 // Runner stub (no worker in node)

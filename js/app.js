@@ -1,4 +1,4 @@
-/* RAW PYTHON — application shell: router, editor, trace viewer, lesson renderer, progress. */
+/* PYTHINK — application shell: router, editor, trace viewer, lesson renderer, progress. */
 (function () {
   'use strict';
 
@@ -57,6 +57,10 @@
     $('#gapCount').textContent = gaps().length;
   }
 
+  /* a <pre> whose text is highlighted Python */
+  const hlPy = window.hlPy;
+  function codePre(code, cls) { const p = el('pre', 'hlp' + (cls ? ' ' + cls : '')); p.innerHTML = hlPy(code); return p; }
+
   /* ---------------------------------------------------------------- editor */
   function Editor(initial, opts) {
     opts = opts || {};
@@ -67,13 +71,16 @@
     ta.spellcheck = false; ta.wrap = 'off';
     ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('aria-label', 'Python code editor');
     ta.value = initial;
-    main.appendChild(ta); root.append(gut, main);
+    const hlWrap = el('div', 'hlwrap'), hl = el('pre', 'hl'); hlWrap.appendChild(hl);
+    main.append(hlWrap, ta); root.append(gut, main);
+    ta.addEventListener('scroll', () => { hl.style.transform = 'translateX(' + (-ta.scrollLeft) + 'px)'; });
     let marks = [];
     const LH = 22, PAD = 10;
     function fit() {
       const n = ta.value.split('\n').length;
       ta.style.height = n * LH + PAD * 2 + 'px';
       gut.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
+      hl.innerHTML = hlPy(ta.value) + '\n';
     }
     function insert(text) {
       if (!document.execCommand('insertText', false, text)) { ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); fit(); }
@@ -115,7 +122,7 @@
       if (!line) return;
       const m = el('div', 'mk ' + cls);
       m.style.top = PAD + (line - 1) * LH + 'px';
-      main.insertBefore(m, ta);
+      main.insertBefore(m, hlWrap);
       marks.push({ el: m, cls });
     }
     fit();
@@ -295,7 +302,7 @@
       bSol.onclick = () => {
         help.querySelectorAll('.solbox').forEach((n) => n.remove());
         const sb = el('div', 'solbox', '<div class="w">▌ ONE POSSIBLE SOLUTION. You learn far more from 10 more minutes of your own trying. Read it, close it, then write it again from memory.</div>');
-        const pre = el('pre'); pre.textContent = o.sol; sb.appendChild(pre);
+        const pre = codePre(o.sol); sb.appendChild(pre);
         const cp = el('button', '', 'COPY INTO EDITOR'); cp.style.marginTop = '8px'; cp.onclick = () => { ed.set(o.sol); if (o.key) { Store.d.code[o.key] = o.sol; Store.save(); } };
         sb.appendChild(cp); help.appendChild(sb);
       };
@@ -357,7 +364,7 @@
     const root = el('div', 'pred');
     root.appendChild(el('div', 'ph', '▌ PREDICT FIRST. Commit to an answer before you run anything.'));
     root.appendChild(el('div', 'pq', b.q));
-    if (b.code) { const pre = el('pre', 'snip'); pre.textContent = b.code; root.appendChild(pre); }
+    if (b.code) { const pre = codePre(b.code, 'snip'); root.appendChild(pre); }
     const opts = el('div', 'opts');
     const btns = b.opts.map((t, i) => { const x = el('button', '', ''); x.textContent = t; x.onclick = () => answer(i, true); return x; });
     btns.forEach((x) => opts.appendChild(x));
@@ -411,14 +418,21 @@
   function pageHome(app) {
     const next = lessons.find((l) => !lessonDone(l)) || lessons[lessons.length - 1];
     const hero = el('section', 'hero');
-    hero.innerHTML = '<h1>PYTHON,<br>FROM <em>ZERO</em>.<br>NO MAGIC.</h1>' +
-      '<p>Most courses show you WHAT to type. This one makes you predict, watch the machine, and explain WHY. ' + lessons.length + ' lessons · ' + allEx.length + ' graded exercises · runs in your browser · nothing to install.</p>' +
-      '<div class="cta"></div>';
+    hero.innerHTML = '<div class="hero-l"><h1>PYTHON,<br>FROM <em>ZERO</em>.<br>NO MAGIC.</h1>' +
+      '<p>Most courses show you WHAT to type. This one makes you predict, watch the machine, and explain WHY. Runs in your browser; nothing to install.</p>' +
+      '<div class="cta"></div></div>' +
+      '<div class="win" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i><span>predict.py</span></div></div>';
+    $('.win', hero).appendChild(codePre(['a = [1, 2]', 'b = a', 'b.append(3)', 'print(a)   # what prints?', '', '# [1, 2] ?   [1, 2, 3] ?', '# commit to an answer first.'].join('\n')));
     const cta = $('.cta', hero);
     const go = el('a', 'btn', (Store.d.done[exOf(lessons[0])[0].id] || lessons.some(lessonDone) ? 'CONTINUE → ' : 'START → ') + 'LESSON ' + next.n + ': ' + esc(next.title));
     go.href = '#/lesson/' + next.id; cta.appendChild(go);
     const pg = el('a', 'btn', 'OPEN PLAYGROUND'); pg.href = '#/play'; cta.appendChild(pg);
     app.appendChild(hero);
+    const doneN = allEx.filter((e) => Store.d.done[e.id]).length;
+    const stats = el('section', 'stats');
+    [[lessons.length, 'LESSONS'], [allEx.length, 'GRADED EXERCISES'], [Object.keys(window.UNITS).length, 'UNITS'], [doneN + '/' + allEx.length, 'YOURS SO FAR']]
+      .forEach((x) => stats.appendChild(el('div', 'stat', '<b>' + x[0] + '</b><span>' + x[1] + '</span>')));
+    app.appendChild(stats);
     const words = 'PREDICT FIRST ▪ RUN IT ▪ TRACE THE MACHINE ▪ ASK WHY ▪ BREAK IT ▪ EXPLAIN IT ▪ ';
     app.appendChild(el('div', 'ticker', '<div>' + words.repeat(6) + '</div>'));
     const rules = el('section', 'rules');
@@ -429,7 +443,7 @@
       .forEach((r) => rules.appendChild(el('div', 'rule', '<span class="n">' + r[0] + '</span><h3>' + r[1] + '</h3><p>' + r[2] + '</p>')));
     app.appendChild(rules);
     Object.keys(window.UNITS).forEach((u) => {
-      const sec = el('section', 'unit');
+      const sec = el('section', 'unit u' + u);
       sec.appendChild(el('div', 'unit-h', '<h2>UNIT ' + u + ' · ' + window.UNITS[u].name + '</h2><span>' + esc(window.UNITS[u].sub) + '</span>'));
       const tiles = el('div', 'tiles');
       lessons.filter((l) => l.unit == u).forEach((l) => {
@@ -494,7 +508,7 @@
     const grid = el('div', 'ref-grid');
     window.REF.cheats.forEach((c) => {
       const card = el('div', 'ref-card', '<h3>' + esc(c.t) + '</h3>');
-      const pre = el('pre'); pre.textContent = c.code; card.appendChild(pre);
+      const pre = codePre(c.code); card.appendChild(pre);
       const b = el('button', 'tryit', 'TRY IT'); b.onclick = () => { sessionStorage.setItem('rawpy.try', c.code); location.hash = '#/play'; };
       card.appendChild(b); grid.appendChild(card);
     });

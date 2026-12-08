@@ -1,4 +1,4 @@
-/* RAW PYTHON — brutalist design system.
+/* PYTHINK — brutalist design system.
    Rules: no radius, no blur, no gradients (except hazard stripes), thick black borders,
    hard offset shadows, one acid accent, system fonts only. */
 :root {
@@ -220,3 +220,59 @@ table.atlas td:nth-child(2) { font-family: var(--mono); font-weight: 800; }
 
 input.filter { display: block; width: 100%; max-width: 520px; margin: 0 0 16px; padding: 10px 12px; font: 700 15px var(--mono); border: var(--b); background: var(--white); box-shadow: 4px 4px 0 var(--ink); outline: 0; }
 input.filter:focus { outline: 3px solid var(--yel); outline-offset: 0; }
+
+/* ---------- syntax colours (light surfaces) ---------- */
+.hl, .hlp { margin: 0; font: inherit; white-space: pre; tab-size: 4; }
+.t-k { color: #c4002b; font-weight: 800; }
+.t-k2 { color: #0033cc; font-weight: 800; }
+.t-s { color: #00703c; }
+.t-n { color: #0033cc; }
+.t-c { color: #7a7a72; font-style: italic; }
+.t-b { color: #6a2cff; font-weight: 700; }
+.t-d { color: #b45f00; font-weight: 700; }
+.t-fn { background: var(--yel); font-weight: 900; padding: 0 2px; }
+.t-sf { color: #b45f00; font-style: italic; }
+/* dark surfaces */
+.snip .t-k, .solbox .t-k, .win .t-k { color: #ff6b8a; }
+.snip .t-k2, .solbox .t-k2, .win .t-k2, .snip .t-n, .solbox .t-n, .win .t-n { color: #7db4ff; }
+.snip .t-s, .solbox .t-s, .win .t-s { color: #b6ff6a; }
+.snip .t-c, .solbox .t-c, .win .t-c { color: #8c8c84; }
+.snip .t-b, .solbox .t-b, .win .t-b { color: #c9a6ff; }
+.snip .t-d, .solbox .t-d, .win .t-d, .snip .t-sf, .solbox .t-sf, .win .t-sf { color: #ffb347; }
+.snip .t-fn, .solbox .t-fn, .win .t-fn { background: none; color: var(--yel); text-decoration: underline; text-decoration-thickness: 2px; }
+pre.hlp.snip { background: var(--ink); color: #f1f1e8; }
+.solbox pre.hlp { color: #f1f1e8; }
+
+/* ---------- editor highlight layer ---------- */
+.ed .hlwrap { position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; }
+.ed .hl { padding: 10px; line-height: var(--lh); color: var(--ink); will-change: transform; }
+.ed textarea { z-index: 3; color: transparent; caret-color: var(--ink); }
+.ed textarea::selection { background: rgba(255, 229, 0, .65); color: transparent; }
+
+/* ---------- home polish ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.win { background: var(--ink); border: var(--b); box-shadow: 8px 8px 0 var(--white); transform: rotate(1.2deg); color: #f1f1e8; font: 15px/1.6 var(--mono); }
+.win-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 3px solid var(--paper); background: var(--paper); color: var(--ink); font: 800 12px var(--mono); }
+.win-bar i { width: 11px; height: 11px; border: 2px solid var(--ink); background: var(--white); display: inline-block; }
+.win-bar i:first-child { background: var(--red); }
+.win-bar span { margin-left: auto; letter-spacing: .06em; }
+.win pre { padding: 16px 18px; overflow: auto; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); border: var(--b); background: var(--white); box-shadow: var(--sh); margin-bottom: 36px; }
+.stat { padding: 14px 16px; border-right: var(--b); }
+.stat:last-child { border-right: 0; }
+.stat b { display: block; font: 900 44px/1 var(--head); }
+.stat span { font: 800 12px var(--mono); letter-spacing: .08em; }
+.unit { --acc: var(--yel); }
+.u2 { --acc: #7df9ff; } .u3 { --acc: #ff9ecb; } .u4 { --acc: #9dff6a; }
+.u5 { --acc: #ffb347; } .u6 { --acc: #c2b0ff; } .u7 { --acc: #ff8466; } .u8 { --acc: #6affd0; }
+.unit-h h2 { background: var(--acc); border: var(--b); padding: 6px 12px 4px; box-shadow: 4px 4px 0 var(--ink); }
+.tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: var(--acc); border-right: var(--b); }
+.tile { padding-left: 28px; }
+.tile:hover { background: var(--acc); }
+.tile .num { -webkit-text-stroke: 2px var(--ink); color: var(--acc); text-shadow: 3px 3px 0 var(--ink); }
+.tile:hover .num { color: var(--white); }
+.tile.done .num { color: var(--ink); text-shadow: none; -webkit-text-stroke: 0; }
+.l-head { border-left: 18px solid var(--yel); }
+.blocks > .cell, .blocks > .pred, .blocks > .recall { margin-left: 0; }
+.blocks h3::before { content: "▮ "; color: var(--red); }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .win { transform: none; } .stat { border-right: 0; border-bottom: var(--b); } }
