@@ -3,12 +3,14 @@
 //
 //   node tools/build.js                          -> dist/ using the public CDN for Pyodide
 //   node tools/build.js --pyodide-url /pyodide/  -> dist/ expecting Pyodide at /pyodide/ (see vendor-pyodide.js)
+//   node tools/build.js --api-url https://api.example.com  (or env PYTHINK_API_URL) -> turns on accounts
 //   node tools/build.js --with-vendor            -> also copies vendor/pyodide into dist/pyodide (implies --pyodide-url /pyodide/)
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..'), dist = path.join(root, 'dist');
 const argv = process.argv.slice(2);
 const opt = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : null; };
 const withVendor = argv.includes('--with-vendor');
+const apiUrl = opt('--api-url') || process.env.PYTHINK_API_URL || null;
 let pyodideUrl = opt('--pyodide-url') || (withVendor ? '/pyodide/' : null);
 
 function copyDir(src, dst) {
@@ -31,6 +33,14 @@ if (pyodideUrl) {
   const re = /pyodideUrl:\s*'[^']*'/;
   if (!re.test(cfg)) throw new Error('could not find pyodideUrl in js/config.js');
   fs.writeFileSync(cfgPath, cfg.replace(re, "pyodideUrl: '" + pyodideUrl + "'"));
+}
+if (apiUrl) {
+  if (!/^https?:\/\/[^\s'"]+$/.test(apiUrl)) throw new Error('--api-url must look like https://host (got ' + apiUrl + ')');
+  const cfgPath = path.join(dist, 'js/config.js');
+  const cfg = fs.readFileSync(cfgPath, 'utf8');
+  const re = /apiUrl:\s*null/;
+  if (!re.test(cfg)) throw new Error('could not find apiUrl: null in js/config.js');
+  fs.writeFileSync(cfgPath, cfg.replace(re, "apiUrl: '" + apiUrl.replace(/\/$/, '') + "'"));
 }
 if (withVendor) {
   const v = path.join(root, 'vendor/pyodide');

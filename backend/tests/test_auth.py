@@ -62,3 +62,24 @@ def test_password_hashing():
     assert "secret value" not in h and verify_password("secret value", h) and not verify_password("other", h)
     assert hash_password("secret value") != h  # unique salt
     assert not verify_password("x", "not a hash")
+
+
+def test_rate_limit_is_stored_in_the_database_not_memory(settings):
+    """Two separate app instances sharing one database must share the lockout (serverless safety)."""
+    from fastapi.testclient import TestClient
+
+    from app.db import make_engine
+    from app.main import create_app
+    engine = make_engine("sqlite://")
+    a, b = TestClient(create_app(settings, engine)), TestClient(create_app(settings, engine))
+    register(a, "a@example.com")
+    for _ in range(3):
+        a.post("/api/auth/login", json={"email": "a@example.com", "password": "bad password!!"})
+    r = b.post("/api/auth/login", json={"email": "a@example.com", "password": "correct horse battery"})
+    assert r.status_code == 429
+
+
+def test_postgres_url_is_normalised():
+    from app.db import make_engine
+    e = make_engine("postgres://u:p@localhost/db")
+    assert e.url.drivername == "postgresql+psycopg"

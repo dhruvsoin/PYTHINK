@@ -38,6 +38,14 @@ class SessionCode(Base):
     created_at: Mapped[int] = mapped_column(BigInteger, default=lambda: int(time.time()))
 
 
+class LoginAttempt(Base):
+    """Failed logins, for rate limiting. key = client ip | email."""
+    __tablename__ = "login_attempts"
+    pk: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    key: Mapped[str] = mapped_column(String(300), index=True)
+    ts: Mapped[int] = mapped_column(BigInteger)
+
+
 class Event(Base):
     __tablename__ = "events"
     id: Mapped[str] = mapped_column(String(64), primary_key=True)  # client event id or content hash => idempotent

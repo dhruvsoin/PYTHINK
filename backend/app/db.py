@@ -1,9 +1,10 @@
 """Database engine and session. SQLite for dev/tests, PostgreSQL in production (same code)."""
+import os
 from collections.abc import Iterator
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 
 
 class Base(DeclarativeBase):
@@ -16,6 +17,13 @@ def make_engine(url: str):
         if url in ("sqlite://", "sqlite:///:memory:"):
             kwargs["poolclass"] = StaticPool  # one shared in-memory DB (tests)
         return create_engine(url, **kwargs)
+    # Hosts hand out "postgres://" or "postgresql://"; SQLAlchemy needs the driver named explicitly.
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url[len(prefix):]
+    if os.getenv("VERCEL"):
+        # serverless: every invocation may be a new process; don't hold idle connections (use the provider's pooled URL)
+        return create_engine(url, poolclass=NullPool)
     return create_engine(url, pool_pre_ping=True)
 
 

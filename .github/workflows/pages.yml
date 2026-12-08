@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: 20
       - name: Build
+        env:
+          # Optional: repo variable API_URL (Settings > Secrets and variables > Actions > Variables) turns on accounts.
+          PYTHINK_API_URL: ${{ vars.API_URL }}
         run: |
           if [ "${{ inputs.self_host }}" = "true" ]; then
             node tools/vendor-pyodide.js && node tools/build.js --with-vendor

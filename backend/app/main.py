@@ -69,15 +69,15 @@ def create_app(settings: Settings | None = None, engine=None) -> FastAPI:
     @app.post("/api/auth/login", response_model=TokenOut)
     def login(body: Credentials, db: DB, request: Request):
         key = f"{request.client.host if request.client else '?'}|{body.email}"
-        if limiter.blocked(key):
+        if limiter.blocked(db, key):
             raise HTTPException(429, "too many attempts; try again later")
         user = db.scalar(select(User).where(User.email == body.email))
         # verify against a dummy hash when the user is unknown so timing doesn't reveal which emails exist
         ok = verify_password(body.password, user.pw_hash if user else _DUMMY_HASH)
         if not user or not ok:
-            limiter.record(key)
+            limiter.record(db, key)
             raise HTTPException(401, "wrong email or password")
-        limiter.reset(key)
+        limiter.reset(db, key)
         return TokenOut(token=make_token(user.id, cfg.secret_key, cfg.token_ttl_seconds), role=user.role)
 
     @app.get("/api/auth/me", response_model=UserOut)

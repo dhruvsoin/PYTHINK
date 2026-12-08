@@ -5,7 +5,7 @@ A small FastAPI service that adds **accounts, progress sync, anonymous learning 
 ## Run locally
 ```
 cd backend
-python -m venv .venv && .venv/Scripts/pip install -r requirements.txt     # Linux/macOS: .venv/bin/pip
+python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt     # Linux/macOS: .venv/bin/pip
 .venv/Scripts/python -m pytest -q                                         # 22 tests
 SECRET_KEY=change-me INSTRUCTOR_EMAILS=you@example.com \
   .venv/Scripts/python -m uvicorn asgi:app --port 8765
@@ -42,3 +42,6 @@ Then set `apiUrl: 'http://127.0.0.1:8765'` in `js/config.js` and serve the site 
 
 ## Tests
 `pytest` covers auth, tokens (expired, forged, deleted user), rate limiting, progress conflicts, isolation between users, event validation, idempotency and limits, and instructor access. From the repo root, `node tools/account-test.js` tests the browser sync logic and `node tools/e2e-api.js <url>` runs the real browser scripts against a running server.
+
+## Deploy
+Vercel (serverless + external Postgres): see [VERCEL.md](VERCEL.md).

@@ -4,7 +4,6 @@ import hashlib
 import hmac
 import os
 import time
-from collections import defaultdict, deque
 
 import jwt
 
@@ -42,20 +41,29 @@ def read_token(token: str, secret: str) -> str | None:
 
 
 class RateLimiter:
-    """Sliding window, in memory. Good for one process; use Redis (or the proxy) when you run several."""
+    """Sliding window stored in the database, so it holds across serverless instances and restarts.
+    One row per failed attempt; old rows are pruned as they are read."""
 
     def __init__(self, max_attempts: int, window: int) -> None:
         self.max, self.window = max_attempts, window
-        self.hits: dict[str, deque[float]] = defaultdict(deque)
 
-    def blocked(self, key: str) -> bool:
-        q, now = self.hits[key], time.monotonic()
-        while q and now - q[0] > self.window:
-            q.popleft()
-        return len(q) >= self.max
+    def blocked(self, db, key: str) -> bool:
+        from sqlalchemy import delete, func, select
 
-    def record(self, key: str) -> None:
-        self.hits[key].append(time.monotonic())
+        from .models import LoginAttempt
+        cutoff = int(time.time()) - self.window
+        db.execute(delete(LoginAttempt).where(LoginAttempt.key == key, LoginAttempt.ts < cutoff))
+        db.commit()
+        return (db.scalar(select(func.count()).select_from(LoginAttempt).where(LoginAttempt.key == key)) or 0) >= self.max
 
-    def reset(self, key: str) -> None:
-        self.hits.pop(key, None)
+    def record(self, db, key: str) -> None:
+        from .models import LoginAttempt
+        db.add(LoginAttempt(key=key, ts=int(time.time())))
+        db.commit()
+
+    def reset(self, db, key: str) -> None:
+        from sqlalchemy import delete
+
+        from .models import LoginAttempt
+        db.execute(delete(LoginAttempt).where(LoginAttempt.key == key))
+        db.commit()
