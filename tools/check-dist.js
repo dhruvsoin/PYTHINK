@@ -15,7 +15,7 @@ for (const r of refs) {
   if (/^(js|css)\//.test(file) && q !== 'v=' + version) bad('asset not fingerprinted with the current version: ' + r);
 }
 // no dev tooling or private docs in the site
-for (const f of ['tools', 'DECISIONS.md', 'PLAN.md', 'CHECKLIST.md', 'ARCHITECTURE.md', 'node_modules', '.git']) if (fs.existsSync(path.join(dist, f))) bad('should not be deployed: ' + f);
+for (const f of ['tools', 'docs', 'node_modules', '.git']) if (fs.existsSync(path.join(dist, f))) bad('should not be deployed: ' + f);
 // script order: config, harness, blocks must precede content, app last
 const order = refs.filter(r => r.endsWith('.js') || r.includes('.js?')).map(r => r.split('?')[0]);
 const pos = (n) => order.indexOf(n);

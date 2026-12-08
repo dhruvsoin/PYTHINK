@@ -205,12 +205,12 @@ npm run build            # dist/ with fingerprinted assets, Python engine from a
 npm run build:selfhost   # dist/ plus a vendored copy of the engine (no third-party CDN)
 npm run check:dist       # verifies files, hashes and size budget (600 KB)
 ```
-Hosting options (full detail in [DEPLOYMENT.md](DEPLOYMENT.md)): Docker with nginx, Netlify or Cloudflare Pages, Vercel, GitHub Pages. It is static files, so any static host works. Learner code runs in the learner's browser, so your server cost does **not** grow with the number of learners; only bandwidth does (about 340 KB of app files plus the Python engine, which browsers cache).
+Hosting options (full detail in [DEPLOYMENT.md](DEPLOYMENT.md)): GitHub Pages (the live site), Docker with nginx, or any static host such as Netlify or Cloudflare Pages (`_headers` is included). Learner code runs in the learner's browser, so your server cost does **not** grow with the number of learners; only bandwidth does (about 340 KB of app files plus the Python engine, which browsers cache).
 
 CI (GitHub Actions) runs the tests on Python 3.11 and 3.12 for every push.
 
 ### 2.10 Maintainer: accounts, database and automatic collection
-A backend now exists in `backend/` (FastAPI; see [backend/README.md](backend/README.md)) and is **off by default**. Set `apiUrl` in `js/config.js` to enable the **LOGIN** page, progress sync across devices, and automatic delivery of opted-in pilot events to the server. Instructors (emails listed in `INSTRUCTOR_EMAILS`) can create session codes and export a session's events in the format the Insights page loads. Learners' events are anonymous and not linked to their accounts. Not built yet: database migrations, password reset, email verification, and the data pipeline and ML phases (see the roadmap). The hooks it uses:
+A backend now exists in `backend/` (FastAPI; see [BACKEND.md](BACKEND.md)) and is **off by default**. Set `apiUrl` in `js/config.js` to enable the **LOGIN** page, progress sync across devices, and automatic delivery of opted-in pilot events to the server. Instructors (emails listed in `INSTRUCTOR_EMAILS`) can create session codes and export a session's events in the format the Insights page loads. Learners' events are anonymous and not linked to their accounts. Not built yet: database migrations, password reset, email verification, and the data pipeline and ML phases (see the roadmap). The hooks it uses:
 - `APP_CONFIG.beforeStart(RawPy)`: run your sign-in, load saved state, call `RawPy.setState(saved)`. The app waits for it.
 - `APP_CONFIG.storageKey`: make it per-user so accounts sharing a browser don't mix.
 - `APP_CONFIG.onStateChange(state)`: debounced; send progress to your API.
@@ -261,8 +261,8 @@ Not verified: the account/login pages in a real browser (the sync logic and the 
 | `js/blocks.js`, `js/content/*`, `js/levels.js`, `js/reference.js` | Course content and difficulty |
 | `js/highlight.js`, `js/telemetry.js`, `js/config.js` | Highlighter, pilot telemetry, configuration seams |
 | `tools/` | Lint, harness test, telemetry test, validate, smoke, build, check-dist, vendor-pyodide |
-| `Dockerfile`, `deploy/`, `_headers`, `netlify.toml`, `vercel.json`, `.github/` | Deployment and CI |
-| `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT.md`, `PILOT.md`, `GUIDE.md` | Documentation |
+| `Dockerfile`, `deploy/`, `_headers`, `.github/` | Self-hosting, headers, CI and deploy |
+| `README.md` (root), `docs/` | Documentation |
 
 ### 3.7 Where to go next
-[README.md](README.md) (overview), [ARCHITECTURE.md](ARCHITECTURE.md) (internals), [DEPLOYMENT.md](DEPLOYMENT.md) (hosting and backend seams), [PILOT.md](PILOT.md) (session procedure).
+[README](../README.md) (overview), [ARCHITECTURE.md](ARCHITECTURE.md) (internals), [DEPLOYMENT.md](DEPLOYMENT.md) (hosting and backend seams), [PILOT.md](PILOT.md) (session procedure).

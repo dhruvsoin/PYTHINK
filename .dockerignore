@@ -3,7 +3,5 @@
 node_modules
 dist
 vendor
-DECISIONS.md
-PLAN.md
-CHECKLIST.md
+docs
 *.log

@@ -52,48 +52,35 @@ A **static, client-only single-page application**. There is no server, database 
 - **Our own APIs**: none. The only network call is fetching Pyodide from a CDN.
 - **Authentication / accounts**: none.
 - **Third-party integrations**: only the Pyodide CDN. Reference links to GitHub are plain `<a>` links.
-- **Package manager / bundler / transpiler**: none (`package.json` does not exist).
+- **Package manager / bundler / transpiler**: none needed to run the app. `package.json` only holds scripts for the dev tools in `tools/` (no runtime dependencies).
 
 ## 3. Folder structure
 
 ```
-Python Plan/
-├── index.html            Shell: top bar, <main id="app">, footer, script tags (load order matters)
-├── css/
-│   └── style.css         Whole design system (brutalist)
+PYTHINK/
+├── index.html              Shell: top bar, <main id="app">, footer, script tags (load order matters)
+├── css/style.css           The whole design system (brutalist)
 ├── js/
-│   ├── config.js         window.APP_CONFIG: Pyodide URL, storage key, timeouts, beforeStart / onStateChange hooks
-│   ├── highlight.js      window.hlPy: tiny regex Python highlighter (editor overlay, snippets, solutions, cards)
-│   ├── levels.js         window.LEVELS: exercise id -> difficulty 1..3 (lint requires one per exercise)
-│   ├── harness.js        window.HARNESS_PY: the Python source run inside Pyodide
-│   ├── blocks.js         window.LESSONS, window.UNITS, window.R (String.raw), window.B (block helpers)
-│   ├── content/
-│   │   ├── u1.js         Unit 1 THE MACHINE: values, names, strings, decisions
-│   │   ├── u2.js         Unit 2 REPETITION: while, for, patterns
-│   │   ├── u3.js         Unit 3 COLLECTIONS: lists, dicts, sets/tuples, comprehensions
-│   │   ├── u4.js         Unit 4 FUNCTIONS: functions, functions as values, recursion
-│   │   ├── u5.js         Unit 5 REALITY: errors, files/JSON/stdlib
-│   │   ├── u5b.js        Unit 5 continued: regex, datetime, modules/environments, HTTP/JSON APIs, tables/CSV/stats
-│   │   ├── u6.js         Unit 6 STRUCTURE: classes, cost of code, capstone
-│   │   ├── u7.js         Unit 7 LEVEL UP: args, generators, decorators, inheritance, specs/doctests
-│   │   └── u8.js         Unit 8 ALGORITHMS: sorting, graphs, dynamic programming
-│   ├── reference.js      window.REF: cheat-sheet cards and the "which tool" table
-│   ├── runner.js         window.Runner: worker lifecycle, timeouts, call API
-│   └── app.js            Router, Store, Editor, Cell, TraceView, Pred, Recall, pages
-├── tools/                Developer-only checks
-│   ├── validate.js       Runs every solution/starter/demo through the real harness
-│   ├── lint.js           Structure checks on content (ids, levels, hints, HTML balance, refs)
-│   ├── harness-test.js   ~35 behavioural checks of the Python harness
-│   ├── smoke.js          Executes app.js against a stub DOM for every route + seam checks
-│   ├── build.js          Builds dist/ with fingerprinted assets
-│   ├── check-dist.js     Verifies dist/ (files, hashes, size budget)
-│   └── vendor-pyodide.js Downloads Pyodide for self-hosting
-├── README.md
-├── Dockerfile · deploy/ · _headers · netlify.toml · vercel.json · .github/workflows/
-├── ARCHITECTURE.md · DEPLOYMENT.md
+│   ├── config.js           window.APP_CONFIG: Pyodide URL, apiUrl, storage key, timeouts, hooks
+│   ├── harness.js          window.HARNESS_PY: the Python source run inside Pyodide
+│   ├── blocks.js           window.LESSONS, UNITS, R (String.raw), B (block helpers)
+│   ├── content/u1..u8.js   The course: 8 units (u5b.js continues unit 5)
+│   ├── levels.js           Exercise id -> difficulty 1..3 (lint requires one per exercise)
+│   ├── reference.js        Cheat cards and the "which library for which job" table
+│   ├── highlight.js        window.hlPy: tiny regex Python highlighter
+│   ├── telemetry.js        window.Telemetry: opt-in pilot events + analysis
+│   ├── account.js          window.Account: optional login and progress sync (off unless apiUrl is set)
+│   ├── runner.js           window.Runner: worker lifecycle, timeouts, call API
+│   └── app.js              Router, Store, Editor, Cell, TraceView, Pred, Recall, all pages
+├── backend/                FastAPI service: app/ (code), api/ (Vercel entry), tests/
+├── tools/                  Dev checks and build: lint, harness-test, telemetry-test, account-test,
+│                           validate, smoke, build, check-dist, vendor-pyodide, e2e-api
+├── deploy/ · Dockerfile · _headers     Self-hosting (nginx) and security headers
+├── .github/workflows/      ci.yml (tests) and pages.yml (deploy)
+└── docs/                   All documentation except the root README
 ```
 
-**Script load order** (from `index.html`): `config.js` → `harness.js` → `blocks.js` → `content/u1…u5, u5b, u6, u7, u8.js` → `levels.js` → `reference.js` → `runner.js` → `app.js`. Content files depend on `B` and `R` from `blocks.js`; `reference.js` uses `R`; `app.js` depends on everything before it. **[INFERRED]** Because they're classic scripts sharing `window`, reordering them breaks the app.
+**Script load order** (from `index.html`): `config.js` → `harness.js` → `blocks.js` → `content/u1…u8.js` → `levels.js` → `reference.js` → `highlight.js` → `telemetry.js` → `account.js` → `runner.js` → `app.js`. Content files depend on `B` and `R` from `blocks.js`; `reference.js` uses `R`; `app.js` depends on everything before it. **[INFERRED]** Because they're classic scripts sharing `window`, reordering them breaks the app.
 
 ## 4. Components
 
@@ -208,7 +195,7 @@ Every exercise has a level (1-3, shown as stars) from `levels.js`. SPEC exercise
 
 ## 12. Build and deploy
 
-`npm run build` copies the app into `dist/` and appends `?v=<hash>` to asset URLs. `build:selfhost` also vendors Pyodide (about 13 MB) and points `pyodideUrl` at it. `check:dist` enforces a 600 KB budget on app files (currently about 314 KB). Dockerfile (node build, then nginx-unprivileged on 8080), `_headers`, `netlify.toml`, `vercel.json`, and GitHub Actions CI (Python 3.11 and 3.12) are included. Docker/nginx configs have not been run.
+`npm run build` copies the app into `dist/` and appends `?v=<hash>` to asset URLs. `build:selfhost` also vendors Pyodide (about 13 MB) and points `pyodideUrl` at it. `check:dist` enforces a 600 KB budget on app files (currently about 314 KB). Dockerfile (node build, then nginx-unprivileged on 8080), `_headers`, and GitHub Actions CI (Python 3.11 and 3.12) are included. Docker/nginx configs have not been run.
 
 ## 13. Verification summary (current)
 
